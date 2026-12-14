@@ -1,0 +1,31 @@
+
+name: Deploy Website to AWS EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.EC2_SSH_KEY }}
+
+      - name: Add EC2 host to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy website to EC2
+        run: |
+          scp index.html ubuntu@${{ secrets.EC2_HOST }}:/tmp/index.html
+          ssh ubuntu@${{ secrets.EC2_HOST }} \
+            "sudo install -o root -g root -m 644 /tmp/index.html /var/www/html/index.html"
